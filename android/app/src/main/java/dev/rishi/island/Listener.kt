@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.graphics.drawable.Drawable
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -20,6 +21,7 @@ class Listener : NotificationListenerService() {
     private val me by lazy { ComponentName(this, Listener::class.java) }
     private val watched = mutableMapOf<MediaController, MediaController.Callback>()
     private val seen = mutableMapOf<String, String>()
+    private val logos = mutableMapOf<String, Drawable?>()
     private val main = Handler(Looper.getMainLooper())
     private val onSessions = MediaSessionManager.OnActiveSessionsChangedListener { watch(it.orEmpty()) }
 
@@ -69,9 +71,10 @@ class Listener : NotificationListenerService() {
         Hub.put(
             Item(
                 key, label(c.packageName),
-                m.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "",
-                m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "",
-                icon = null, tint = false,
+                // Players fill different fields (Apple Music leaves TITLE empty); description falls back across them.
+                m.getString(MediaMetadata.METADATA_KEY_TITLE) ?: m.description.title ?: "",
+                m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.description.subtitle ?: "",
+                icon = null, logo = logo(c.packageName),
                 art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART),
                 accent = accent(c.packageName, 0), short = null,
                 media = c, open = c.sessionActivity,
@@ -105,11 +108,10 @@ class Listener : NotificationListenerService() {
         // Apps re-post the same notification on silent updates; only pop when the text actually changed.
         if (kind != Kind.LIVE && seen.put(sbn.key, text.toString()) == text.toString()) return
 
-        val large = n.getLargeIcon()
         val pct = if (max > 0) x.getInt(Notification.EXTRA_PROGRESS) * 100 / max else -1
         val item = Item(
             sbn.key, label(pkg), title, text,
-            icon = large ?: n.smallIcon, tint = large == null, art = null,
+            icon = n.getLargeIcon(), logo = logo(pkg), art = null,
             accent = accent(pkg, n.color),
             short = eta(text) ?: if (pct >= 0) "$pct%" else null,
             progress = pct,
@@ -122,6 +124,8 @@ class Listener : NotificationListenerService() {
         if (kind == Kind.LIVE) Hub.put(item, alert = ranking != null && n.category == Notification.CATEGORY_CALL)
         else Hub.pop(item)
     }
+
+    private fun logo(pkg: String) = logos.getOrPut(pkg) { runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull() }
 
     private fun label(pkg: String): CharSequence =
         runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)) }.getOrDefault(pkg)

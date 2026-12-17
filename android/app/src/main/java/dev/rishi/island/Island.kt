@@ -11,8 +11,11 @@ import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.media.MediaMetadata
@@ -30,11 +33,13 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
-import android.view.WindowManager.LayoutParams
+import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityEvent
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -54,6 +59,7 @@ class Overlay : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        Hub.load(this)
         Hub.island = Island(this).also { it.refresh() }
         val f = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screen, f, RECEIVER_NOT_EXPORTED) else registerReceiver(screen, f)
@@ -80,32 +86,45 @@ class Island(private val ctx: Context) {
     private val compact: View = root.findViewById(R.id.compact)
     private val expandedView: View = root.findViewById(R.id.expanded)
     private val cIcon: ImageView = root.findViewById(R.id.cIcon)
-    private val cLeft: TextView = root.findViewById(R.id.cLeft)
     private val cRight: TextView = root.findViewById(R.id.cRight)
     private val cChrono: Chronometer = root.findViewById(R.id.cChrono)
     private val cBars: Bars = root.findViewById(R.id.cBars)
-    private val eApp: TextView = root.findViewById(R.id.eApp)
+    private val eLogo: ImageView = root.findViewById(R.id.eLogo)
     private val eIcon: ImageView = root.findViewById(R.id.eIcon)
     private val eTitle: TextView = root.findViewById(R.id.eTitle)
+    private val eSub: TextView = root.findViewById(R.id.eSub)
+    private val eBars: Bars = root.findViewById(R.id.eBars)
     private val eText: TextView = root.findViewById(R.id.eText)
     private val eChrono: Chronometer = root.findViewById(R.id.eChrono)
     private val eProg: ProgressBar = root.findViewById(R.id.eProg)
+    private val eProgRow: View = root.findViewById(R.id.eProgRow)
+    private val eStart: TextView = root.findViewById(R.id.eStart)
+    private val eEnd: TextView = root.findViewById(R.id.eEnd)
     private val eMedia: View = root.findViewById(R.id.eMedia)
     private val ePlay: ImageButton = root.findViewById(R.id.ePlay)
     private val eActions: LinearLayout = root.findViewById(R.id.eActions)
     private val eDots: TextView = root.findViewById(R.id.eDots)
 
     private val bg = GradientDrawable().apply { setColor(Color.BLACK) }
-    private val morph = TransitionSet().addTransition(ChangeBounds()).addTransition(Fade())
-        .setDuration(MORPH_MS).setInterpolator(OvershootInterpolator(0.8f))
+    // Only the card's outline morphs; its contents cross-fade. Animating the inner views' bounds left text stuck at zero width.
+    private val morph by lazy {
+        TransitionSet().addTransition(ChangeBounds().addTarget(card))
+            .addTransition(Fade().addTarget(compact).addTarget(expandedView))
+            .setDuration(MORPH_MS).setInterpolator(PathInterpolator(0.32f, 1.18f, 0.48f, 1f)) // soft spring
+    }
 
     // Sit on the camera hole of whatever phone this is; centred at the top if the camera is off-centre or absent.
     // shortcut: assumes portrait, add rotation handling when landscape support is wanted
     private val hole = ctx.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
         .cutout?.boundingRects?.firstOrNull { abs(it.centerX() - dm.widthPixels / 2) < dm.widthPixels / 8 }
-    private val compactH = maxOf(px(34), (hole?.height() ?: 0) + px(8))
-    private val compactW = px(172) // fits between the clock and the status icons
-    private val expandedW = minOf(px(360), dm.widthPixels - px(16))
+    // The camera sits in the middle of the status bar row on punch-hole phones, so centre on that row.
+    // (Samsung reports the cutout box far taller than the lens, so the box itself can't be used for height.)
+    private val statusBar = if (Build.VERSION.SDK_INT >= 30)
+        wm.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.statusBars()).top
+    else (hole?.bottom ?: px(36))
+    private val compactH = px(32).coerceAtMost(statusBar - px(2))
+    private val compactW = px(128) // leaves the clock, Samsung's status chip and the status icons visible
+    private val expandedW = minOf(px(380), dm.widthPixels - px(16))
 
     private val lp = LayoutParams(
         compactW, compactH, LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -113,7 +132,7 @@ class Island(private val ctx: Context) {
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        y = hole?.let { it.centerY() - compactH / 2 }?.coerceAtLeast(0) ?: px(8)
+        y = ((statusBar - compactH) / 2).coerceAtLeast(0)
         layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     }
 
@@ -135,6 +154,12 @@ class Island(private val ctx: Context) {
         bg.cornerRadius = radius
         card.layoutParams.width = compactW
         compact.layoutParams.height = compactH
+        // Expanded content starts just under the camera lens, whatever the phone.
+        expandedView.setPadding(expandedView.paddingLeft, maxOf(px(12), statusBar / 2 + px(10) - lp.y),
+            expandedView.paddingRight, expandedView.paddingBottom)
+        round(cIcon, px(6))
+        round(eIcon, px(10))
+        round(eLogo, px(5))
         val gestures = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapUp(e: MotionEvent): Boolean {
@@ -142,7 +167,12 @@ class Island(private val ctx: Context) {
                 return true
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                if (abs(vx) > abs(vy)) step(if (vx < 0) 1 else -1) else if (vy > 0) expand() else collapse()
+                when {
+                    abs(vx) > abs(vy) -> step(if (vx < 0) 1 else -1)
+                    vy > 0 -> expand()
+                    expanded -> collapse()
+                    else -> current()?.let { if (it === pop) endPop.run() else Hub.dismiss(it.key) } // swipe up on the bar hides it
+                }
                 return true
             }
         })
@@ -167,13 +197,14 @@ class Island(private val ctx: Context) {
         val list = items()
         if (newKey != null) index = list.indexOfFirst { it.key == newKey }
         if (index !in list.indices) index = 0
-        if (current() == null) return detach()
+        if (!Hub.enabled || current() == null) return detach()
         attach()
         bind(animate = newKey != null) // content-only updates (progress ticks) skip the animation
         if (alert) expand()
     }
 
     fun pop(i: Item) {
+        if (!Hub.enabled) return
         pop = i
         root.removeCallbacks(endPop)
         attach()
@@ -205,7 +236,7 @@ class Island(private val ctx: Context) {
             expanded = true
             // Grow the window first (the island stays centred, so nothing moves), then animate the island.
             lp.width = expandedW
-            lp.height = px(420)
+            lp.height = px(320) // tallest card (a long message); the rest of the screen stays touchable
             lp.flags = lp.flags or LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH // only listen to outside taps while open
             wm.updateViewLayout(root, lp)
             root.afterLayout {
@@ -213,7 +244,7 @@ class Island(private val ctx: Context) {
                 card.layoutParams = card.layoutParams.apply { width = expandedW }
                 compact.visibility = View.GONE
                 expandedView.visibility = View.VISIBLE
-                setRadius(px(36).toFloat())
+                setRadius(px(34).toFloat())
             }
             root.post(ticker)
         }
@@ -228,7 +259,7 @@ class Island(private val ctx: Context) {
         TransitionManager.beginDelayedTransition(root, morph)
         toCompact()
         current()?.let { bind(animate = false) }
-        root.postDelayed({ if (!expanded) { resizeCompact(); if (current() == null) detach() } }, MORPH_MS)
+        root.postDelayed({ if (!expanded) { resizeCompact(); if (current() == null || !Hub.enabled) detach() } }, MORPH_MS)
     }
 
     private fun toCompact() {
@@ -264,34 +295,43 @@ class Island(private val ctx: Context) {
 
     private fun bind(animate: Boolean = true) {
         val i = current() ?: return
-        if (animate && attached) TransitionManager.beginDelayedTransition(card)
+        if (animate && attached) TransitionManager.beginDelayedTransition(card, Fade().setDuration(160))
         val accent = ColorStateList.valueOf(i.accent)
+        val media = i.media != null
         val playing = i.media?.playbackState?.state == PlaybackState.STATE_PLAYING
-        bg.setStroke(px(1), i.accent and 0x00FFFFFF or 0x59000000) // 35% accent ring
+        bg.setStroke(px(1), i.accent and 0x00FFFFFF or 0x1F000000) // barely-there accent ring
 
-        for (v in listOf(cIcon, eIcon)) {
-            if (i.art != null) v.setImageBitmap(i.art) else v.setImageIcon(i.icon)
-            v.imageTintList = if (i.tint) accent else null
+        // Picture: album art, else the sender's photo, else the app's logo.
+        for (v in listOf(cIcon, eIcon)) when {
+            i.art != null -> v.setImageBitmap(i.art)
+            i.icon != null -> v.setImageIcon(i.icon)
+            else -> v.setImageDrawable(i.logo?.copy())
         }
-        cLeft.text = i.title
-        cLeft.visibility = if (i.media != null) View.GONE else View.VISIBLE
-        cRight.text = i.short ?: ""
+        eLogo.setImageDrawable(i.logo?.copy())
+
+        // Compact: picture left of the camera, one status right of it (like Apple).
+        cRight.text = i.short ?: i.title
+        cRight.visibility = if (media || i.chronoBase > 0) View.GONE else View.VISIBLE
         cRight.setTextColor(i.accent)
-        cBars.visibility = if (i.media != null) View.VISIBLE else View.GONE
+        cChrono.setTextColor(i.accent)
+        cBars.visibility = if (media) View.VISIBLE else View.GONE
         cBars.set(playing, i.accent)
         chrono(cChrono, i)
-        chrono(eChrono, i)
 
-        eApp.text = i.app
-        eApp.setTextColor(i.accent)
+        // Expanded: one row of picture + title + subtitle, then only what this item needs.
         eTitle.text = i.title
+        eSub.text = if (media || !i.message) i.text.ifEmpty { i.app } else i.app
         eText.text = i.text
-        eText.maxLines = if (i.message) 12 else 2
-        eProg.visibility = if (i.progress >= 0 || i.media != null) View.VISIBLE else View.GONE
+        eText.visibility = if (i.message && i.text.isNotEmpty()) View.VISIBLE else View.GONE
+        eBars.visibility = if (media) View.VISIBLE else View.GONE
+        eBars.set(playing, i.accent)
+        chrono(eChrono, i)
+        eChrono.setTextColor(i.accent)
+        eProgRow.visibility = if (i.progress >= 0 || media) View.VISIBLE else View.GONE
         eProg.progressTintList = accent
-        if (i.progress >= 0) eProg.progress = i.progress
-        eMedia.visibility = if (i.media != null) View.VISIBLE else View.GONE
-        ePlay.setImageResource(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
+        if (i.progress >= 0) { eProg.progress = i.progress; eStart.text = ""; eEnd.text = i.short ?: "" }
+        eMedia.visibility = if (media) View.VISIBLE else View.GONE
+        ePlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         bindMedia()
 
         eActions.removeAllViews()
@@ -300,9 +340,10 @@ class Island(private val ctx: Context) {
                 text = a.title
                 setTextColor(Color.WHITE)
                 textSize = 13f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
-                setPadding(0, px(9), 0, px(9))
-                background = GradientDrawable().apply { setColor(0x1FFFFFFF); cornerRadius = px(20).toFloat() }
+                setPadding(0, px(8), 0, px(8))
+                background = GradientDrawable().apply { setColor(0x24FFFFFF); cornerRadius = px(18).toFloat() }
                 setOnClickListener { a.actionIntent?.go(); collapse() }
             }
             eActions.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -311,7 +352,7 @@ class Island(private val ctx: Context) {
         eActions.visibility = if (i.actions.isEmpty()) View.GONE else View.VISIBLE
 
         val n = items().size
-        eDots.text = if (pop == null && n > 1) (0 until n).joinToString("  ") { if (it == index) "●" else "○" } else ""
+        eDots.text = if (pop == null && n > 1) (0 until n).joinToString(" ") { if (it == index) "●" else "○" } else ""
         eDots.visibility = if (eDots.text.isEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -321,8 +362,13 @@ class Island(private val ctx: Context) {
         val d = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         if (d <= 0) return
         val drift = if (s.state == PlaybackState.STATE_PLAYING) ((SystemClock.elapsedRealtime() - s.lastPositionUpdateTime) * s.playbackSpeed).toLong() else 0L
-        eProg.progress = ((s.position + drift) * 100 / d).toInt()
+        val pos = (s.position + drift).coerceIn(0L, d)
+        eProg.progress = (pos * 100 / d).toInt()
+        eStart.text = clock(pos)
+        eEnd.text = "-" + clock(d - pos)
     }
+
+    private fun clock(ms: Long) = "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
 
     // Chronometer ticks itself, once a second, and only while visible.
     private fun chrono(v: Chronometer, i: Item) {
@@ -335,6 +381,16 @@ class Island(private val ctx: Context) {
             v.stop()
             v.visibility = View.GONE
         }
+    }
+
+    // A drawable can only live in one view at a time.
+    private fun Drawable.copy() = constantState?.newDrawable()?.mutate() ?: this
+
+    private fun round(v: View, r: Int) {
+        v.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, o: Outline) = o.setRoundRect(0, 0, view.width, view.height, r.toFloat())
+        }
+        v.clipToOutline = true
     }
 
     private fun PendingIntent.go() = runCatching {
