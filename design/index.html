@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Island — Design v2 (Laptop · Galaxy S25 · Lock screen)</title>
+<style>
+:root{
+  --page:#ebebef;--card:#f7f7f9;--ink:#111114;--ink2:#5d5d68;--line:#d9d9df;
+  --w2:rgba(255,255,255,.62);--w3:rgba(255,255,255,.38);
+  --green:#30d158;--red:#ff453a;--orange:#ff9f0a;--blue:#0a84ff;--yellow:#ffd60a;
+  --purple:#bf5af2;--pink:#ff6ba8;--teal:#40c8e0;--mint:#63e6be;--indigo:#5e5ce6;
+  --spring:cubic-bezier(.32,1.28,.48,1);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);color:var(--ink);font-family:var(--font);line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1260px;margin:0 auto;padding:36px 28px 90px}
+h1{font-size:34px;letter-spacing:-.025em}
+h2{font-size:21px;letter-spacing:-.01em;margin:46px 0 4px}
+.sub{color:var(--ink2);max-width:800px;margin-top:6px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em;background:#e2e2e8;padding:1px 5px;border-radius:5px}
+.tabs{display:inline-flex;background:#dcdce2;border-radius:12px;padding:4px;margin-top:22px}
+.tabs button{padding:8px 18px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink2)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.view{display:none}.view.on{display:block}
+
+/* controls */
+.panel{display:flex;flex-wrap:wrap;gap:14px 30px;margin:22px 0 18px;align-items:flex-start}
+.grp .lbl{font-size:11px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 12px 6px 10px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px;display:inline-flex;align-items:center;gap:7px}
+.chips button i{width:8px;height:8px;border-radius:50%;background:#c9c9d1}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips.fire button{background:#fff}
+.chips.fire button:active{transform:scale(.96)}
+.hint{font-size:13px;color:var(--ink2);margin-top:12px;text-align:center}
+
+/* ---------- devices ---------- */
+.stage{display:flex;justify-content:center;gap:34px;flex-wrap:wrap}
+.laptop{width:940px;padding:12px 12px 0;background:#1b1b20;border-radius:20px 20px 0 0;box-shadow:0 40px 70px -40px rgba(0,0,0,.55)}
+.laptop .screen{height:500px;border-radius:9px 9px 0 0}
+.lapbase{width:1010px;height:16px;margin:0 auto;background:linear-gradient(#cfcfd6,#a9a9b2);border-radius:0 0 14px 14px}
+.lapbase:before{content:"";display:block;width:140px;height:6px;margin:0 auto;background:#9a9aa3;border-radius:0 0 8px 8px}
+.phone{width:380px;padding:10px;background:#1b1b20;border-radius:56px;box-shadow:0 40px 70px -40px rgba(0,0,0,.55)}
+.phone .screen{height:780px;border-radius:46px}
+.screen{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+.wall{position:absolute;inset:0;transition:opacity .5s}
+.lap-wall{background:radial-gradient(90% 120% at 85% -10%,#4b6b8a 0%,#22344a 40%,#0e1520 100%)}
+.ph-wall{background:radial-gradient(120% 70% at 20% 0%,#5a4b8e 0%,#2a2350 40%,#0f0d1d 100%)}
+.lk-wall{background:radial-gradient(100% 60% at 50% 18%,#c7663f 0%,#6d2c4d 38%,#1a1030 75%)}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:46px;background:rgba(24,26,34,.72);backdrop-filter:blur(14px);display:flex;justify-content:center;align-items:center;gap:8px}
+.taskbar i{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.14)}
+.taskbar i:first-child{background:linear-gradient(135deg,#4cc2ff,#0067c0)}
+.win{position:absolute;left:120px;top:92px;width:520px;height:300px;border-radius:10px;background:rgba(30,32,40,.85);box-shadow:0 20px 40px -20px #000;overflow:hidden}
+.win .tb{height:30px;background:rgba(255,255,255,.06)}
+.win .ln{height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin:14px 18px}
+.statusbar{position:absolute;top:18px;left:28px;right:24px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;font-weight:600;z-index:2;transition:opacity .25s}
+.statusbar .rt{display:flex;gap:6px;align-items:center}
+.screen.exp .statusbar{opacity:0}
+.lens{position:absolute;top:18px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 38% 38%,#2b3140 0 2px,#060608 3px);z-index:30;pointer-events:none}
+.apps{position:absolute;left:26px;right:26px;top:120px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 18px}
+.apps i{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.13)}
+.dock{position:absolute;left:26px;right:26px;bottom:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.dock i{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.2)}
+.devlbl{text-align:center;font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;margin-top:12px}
+
+/* ---------- island ---------- */
+.island{position:absolute;left:50%;transform:translateX(-50%);background:#000;color:#fff;overflow:hidden;z-index:20;cursor:pointer;
+  transition:width .55s var(--spring),height .55s var(--spring),border-radius .55s var(--spring),top .45s var(--spring),box-shadow .45s;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--acc,#fff) 18%,transparent)}
+.island.idle{cursor:default;box-shadow:none;background:radial-gradient(circle at 38% 38%,#2b3140 0 2px,#050507 3.5px)}
+.island.compact:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent),0 6px 22px -6px color-mix(in srgb,var(--acc) 55%,transparent)}
+.island.expanded{cursor:default;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),0 24px 60px -18px color-mix(in srgb,var(--acc) 50%,transparent),0 12px 30px -12px #000}
+.island.tr{animation:pop .5s var(--spring)}
+@keyframes pop{0%{transform:translateX(-50%) scale(.9)}100%{transform:translateX(-50%) scale(1)}}
+.island .iw{position:absolute;left:0;top:0;right:0;min-height:100%;transition:opacity .13s}
+.island.fade .iw{opacity:0}
+.cmp{display:flex;align-items:center;height:36px;padding:0 13px 0 9px}
+.phone .cmp{height:34px;padding:0 11px 0 8px;font-size:12px}
+.cmp .l,.cmp .r{flex:1;display:flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:13px;white-space:nowrap}
+.phone .cmp .l,.phone .cmp .r{font-size:12px;gap:5px}
+.cmp .r{justify-content:flex-end}
+.cmp .spot{width:9px;height:9px;border-radius:50%;flex:none;margin:0 12px;background:radial-gradient(circle at 38% 38%,#2b3140 0 1.5px,#0b0b0e 2.5px)}
+.cmp .gap{width:22px;flex:none}
+.idots{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:19;pointer-events:none}
+.idots i{width:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.45);transition:width .3s}
+.idots i.on{width:10px;background:#fff}
+.track{display:flex;align-items:flex-start;transition:transform .5s var(--spring)}
+.slide{flex:none;padding:15px 18px 16px;display:flex;flex-direction:column;gap:12px;
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--sacc) 24%,transparent),transparent 62%)}
+.pdots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:5px}
+.pdots i{width:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);transition:width .35s var(--spring),background .3s}
+.pdots i.on{width:16px;background:#fff}
+
+/* content atoms */
+.ic{display:inline-grid;place-items:center;flex:none}.ic svg{width:16px;height:16px;fill:currentColor}
+.phone .cmp .ic svg{width:14px;height:14px}
+.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}.blue{color:var(--blue)}.yellow{color:var(--yellow)}
+.purple{color:var(--purple)}.pink{color:var(--pink)}.teal{color:var(--teal)}.mint{color:var(--mint)}.indigo{color:#8b8aff}.dim{color:var(--w2)}
+.sm{font-size:12px}.mono{font-variant-numeric:tabular-nums}.code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art{width:22px;height:22px;border-radius:6px;flex:none;background:linear-gradient(135deg,#ffa15a,#ff4f9a 55%,#7d5cff)}
+.phone .cmp .art{width:20px;height:20px}
+.art.big{width:60px;height:60px;border-radius:14px;box-shadow:0 8px 20px -8px #ff4f9a}
+.av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.av.big{width:50px;height:50px;font-size:20px}
+.bars{display:flex;align-items:center;gap:2px;height:15px}
+.bars i{display:block;width:3px;height:100%;border-radius:2px;background:currentColor;animation:eq 1s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:-.3s}.bars i:nth-child(3){animation-delay:-.6s}.bars i:nth-child(4){animation-delay:-.15s}.bars i:nth-child(5){animation-delay:-.45s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.paused .bars i{animation-play-state:paused}
+.pp .p2{display:none}.paused .pp .p1{display:none}.paused .pp .p2{display:block}
+.live{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.bars i,.live{animation:none}.island,.track{transition-duration:.01s}}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--w2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%}
+.row{display:flex;align-items:center;gap:12px}
+.meta{flex:1;min-width:0}
+.t1{font-size:16px;font-weight:600}.t1,.t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{font-size:13px;color:var(--w2)}
+.t3{font-size:11px;color:var(--w3);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.big{font-size:36px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.prog{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--w2);font-variant-numeric:tabular-nums}
+.bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar b{display:block;height:100%;background:#fff;border-radius:3px}
+.ctrls{display:flex;justify-content:center;align-items:center;gap:38px}
+.ctrls button svg{width:22px;height:22px;fill:#fff;display:block}.ctrls .pp svg{width:30px;height:30px}
+.circ{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
+.circ svg{width:21px;height:21px;fill:#fff}
+.bg-red{background:var(--red)}.bg-green{background:var(--green)}.bg-gray{background:#333338}.bg-o{background:rgba(255,159,10,.25)}.bg-o svg{fill:var(--orange)}
+.box{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none}
+.box svg{width:24px;height:24px;fill:currentColor}
+.pills{display:flex;gap:8px}
+.pill{flex:1;text-align:center;padding:9px 0;border-radius:99px;background:rgba(255,255,255,.1);font-size:13px;font-weight:600;color:#fff}
+.pill.g{background:var(--green);color:#000}.pill.r{background:var(--red)}
+.steps{display:flex;gap:4px}.steps i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.16)}.steps i.on{background:var(--yellow)}
+.team{text-align:center;flex:1}.team .n{font-size:12px;color:var(--w2);font-weight:700}.team .s{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 0;text-align:center}
+.stat b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.stat span{font-size:10px;color:var(--w3);text-transform:uppercase;letter-spacing:.06em}
+.log{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11.5px;line-height:1.6;color:var(--w2);background:rgba(255,255,255,.05);border-radius:10px;padding:8px 11px}
+.log .ok{color:var(--mint)}
+.xrow{display:flex;align-items:center;gap:10px}.xrow .meta .bar{margin-top:5px;height:4px}
+.drop{border:1.5px dashed rgba(255,255,255,.25);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;justify-content:center}
+.file{width:54px;text-align:center;font-size:10px;color:var(--w2)}
+.file i{display:block;width:40px;height:48px;margin:0 auto 4px;border-radius:7px}
+.avs{display:flex}.avs .av{width:26px;height:26px;border:2px solid #000;margin-left:-7px;font-size:10px}.avs .av:first-child{margin-left:0}
+.batt{width:25px;height:12px;border:1.5px solid rgba(255,255,255,.55);border-radius:4px;padding:1.5px;position:relative;flex:none}
+.batt:after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:3.5px;background:rgba(255,255,255,.55);border-radius:0 1px 1px 0}
+.batt b{display:block;height:100%;border-radius:1.5px}
+.batt.big{width:64px;height:30px;border-radius:8px;padding:3px}.batt.big:after{top:9px;right:-6px;width:3px;height:9px}
+.vol{width:80px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.vol b{display:block;height:100%;width:62%;background:#fff}
+
+/* nav, timer, music, messages */
+.pnav{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;align-items:center;gap:16px}
+.pnav .pdots{position:static;gap:7px}
+.pnav .pdots i{width:7px;height:7px;border-radius:4px;cursor:pointer}.pnav .pdots i.on{width:18px}
+.pnav .pdots i:hover{background:rgba(255,255,255,.6)}
+.arr{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;transition:background .2s}
+.arr:hover{background:rgba(255,255,255,.22)}.arr svg{width:16px;height:16px;fill:#fff}
+.idots.click{pointer-events:auto}.idots.click i{cursor:pointer;width:6px;height:6px;border-radius:3px}.idots.click i.on{width:14px}
+.tbar{position:absolute;left:50%;bottom:3px;height:2px;width:0;transform:translateX(-50%);border-radius:2px;opacity:0;pointer-events:none;
+  background:color-mix(in srgb,var(--acc) 75%,#fff);transition:opacity .3s}
+.island.expanded .tbar{opacity:.75}
+@keyframes tdown{from{width:34%}to{width:0}}
+.art.sp{background:linear-gradient(135deg,#1ed760,#0f6b3a 55%,#0a2a3d)}.art.sp.big{box-shadow:0 8px 20px -8px #1ed760}
+.art.am{background:linear-gradient(135deg,#ffb36b,#fa2d48 55%,#8e1c5e)}.art.am.big{box-shadow:0 8px 20px -8px #fa2d48}
+.ctrls.five{gap:26px}.ctrls .s svg{width:18px;height:18px;fill:rgba(255,255,255,.55)}.ctrls .s.act svg{fill:var(--sacc)}
+.like svg{width:22px;height:22px;fill:rgba(255,255,255,.35);display:block;transition:fill .2s,transform .3s var(--spring)}
+.like.on svg{fill:var(--sacc);transform:scale(1.15)}
+.badge{font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.12);color:#fff}
+.lyric{font-size:14px;font-weight:600;color:rgba(255,255,255,.9)}.lyric span{color:var(--w3);font-weight:500}
+.msgtext{font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.92)}
+
+/* ---------- lock screen ---------- */
+.lk .date{position:absolute;top:92px;left:0;right:0;text-align:center;color:rgba(255,255,255,.85);font-size:17px;font-weight:600}
+.lk .time{position:absolute;top:110px;left:0;right:0;text-align:center;color:#fff;font-size:96px;font-weight:600;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.lcards{position:absolute;left:0;right:0;bottom:104px;z-index:5}
+.ltrack{display:flex;gap:10px;padding:0 14px;align-items:flex-end;transition:transform .5s var(--spring)}
+.lcard{flex:none;width:332px;border-radius:28px;overflow:hidden;background:rgba(16,16,20,.6);backdrop-filter:blur(26px) saturate(1.4);color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:filter .4s,background .4s}
+.lcard .slide{padding:16px 18px 18px}
+.ldots{display:flex;justify-content:center;gap:5px;margin-top:10px}
+.ldots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.35);transition:width .35s var(--spring)}.ldots i.on{width:16px;background:#fff}
+.lk .sc{position:absolute;bottom:34px;width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.35);backdrop-filter:blur(12px);display:grid;place-items:center}
+.lk .sc svg{width:22px;height:22px;fill:#fff}
+.lk .sc.l{left:34px}.lk .sc.r{right:34px}
+.lk.aod .wall{opacity:0}.lk.aod{background:#000}
+.lk.aod .time{font-weight:200;color:#d9d9de}.lk.aod .sc{opacity:0}
+.lk.aod .lcard{background:transparent;filter:grayscale(1) brightness(.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);backdrop-filter:none}
+
+/* ---------- info ---------- */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px 18px}
+.note h4{font-size:15px;margin-bottom:5px}
+.note p,.note li{font-size:14px;color:var(--ink2)}.note ul{padding-left:18px}
+table{width:100%;border-collapse:separate;border-spacing:0;margin-top:16px;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);background:#efeff3}
+td:first-child{font-weight:600}
+.yes{color:#1d8a3a;font-weight:600}.no{color:#b3261e}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.sw div{border-radius:16px;background:#000;color:#fff;padding:14px;font-size:13px;font-weight:600}
+.sw div span{display:block;width:34px;height:34px;border-radius:50%;margin-bottom:10px}
+.sw div small{display:block;color:var(--w2);font-weight:400}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Island <span style="color:var(--ink2);font-weight:500">— design v2</span></h1>
+  <p class="sub">Idle, it's a camera dot. When something's live it becomes a bar. Click to expand. Scroll, swipe or drag sideways to move through everything that's running. Built on Apple's Live Activities model, with symmetric layouts, a colour glow per activity, and more features than Apple ships.</p>
+  <div class="tabs" id="tabs"><button data-v="lap" class="on">Laptop</button><button data-v="phone">Galaxy S25 + Lock screen</button><button data-v="sys">Design system</button></div>
+
+  <!-- ================= LAPTOP ================= -->
+  <section class="view on" id="v-lap">
+    <div class="panel">
+      <div class="grp"><div class="lbl">Running (toggle)</div><div class="chips" id="lapLive"></div></div>
+      <div class="grp"><div class="lbl">Pop-ups (fire once)</div><div class="chips fire" id="lapFire"></div></div>
+    </div>
+    <div class="stage"><div>
+      <div class="laptop"><div class="screen" id="lapScreen">
+        <div class="wall lap-wall"></div>
+        <div class="win"><div class="tb"></div><div class="ln" style="width:60%"></div><div class="ln" style="width:80%"></div><div class="ln" style="width:45%"></div><div class="ln" style="width:70%"></div></div>
+        <div class="taskbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div></div><div class="lapbase"></div>
+    </div></div>
+    <p class="hint">Turn everything off to see the idle camera dot. Click the bar to expand. Use the ‹ › arrows or click a dot to switch. It minimises after 12 s untouched, or when you click anywhere on the desktop. Fire a WhatsApp, Signal or Messages pop-up to see the full message.</p>
+
+    <h2>Built from the software on your laptop</h2>
+    <p class="sub">I went through the apps installed on your laptop. Each feature below comes from something you actually use.</p>
+    <table><thead><tr><th>Found on your laptop</th><th>Island feature</th><th>How it gets the data</th></tr></thead><tbody>
+      <tr><td>Spotify, Apple Music</td><td>Dedicated players. Spotify: green glow, Like, shuffle/repeat, output device. Apple Music: red glow, Love, Lossless badge, synced lyric line.</td><td>Both apps publish title, art and playback position to Windows / Android media sessions. Like and Love need each service's sign-in.</td></tr>
+      <tr><td>Brave, Edge, Chrome, Firefox, YouTube, VLC, mpv</td><td>Same player, neutral colour</td><td>Windows media session API</td></tr>
+      <tr><td>Phone Link, Samsung account, Quick Share, GlideX</td><td>Phone bridge: S25 calls on the laptop, Shelf to send files to the phone</td><td>Phone Link toasts + Quick Share</td></tr>
+      <tr><td>Teams, Outlook</td><td>Meeting: up next, then live call with mute / camera / leave</td><td>Notification listener + calendar</td></tr>
+      <tr><td>VS Code, Cursor, Antigravity, Visual Studio, Terminal, WSL, Git Bash</td><td>Dev: live build or command, done / failed alert</td><td>A tiny shell hook that pings the island when a long command ends</td></tr>
+      <tr><td>ChatGPT, Gemini, Copilot, OpenCode</td><td>"Agent done" pop-up when a long AI task finishes</td><td>Their notifications</td></tr>
+      <tr><td>Steam, Xbox, Game Bar, NVIDIA Control Panel</td><td>Game stats: FPS, RTX 2050 temp + load, RAM, power draw</td><td>GPU and performance counters, read only while a game runs</td></tr>
+      <tr><td>OneDrive, browser downloads, Steam downloads</td><td>Transfers: every active download and sync on one slide</td><td>Folder watcher + notifications</td></tr>
+      <tr><td>Clock</td><td>Focus timer</td><td>Island's own timer</td></tr>
+      <tr><td>WhatsApp, Signal, Messages (via Phone Link), Discord</td><td>Message opens the island fully so the whole text is readable, then closes on its own (6–14 s depending on length)</td><td>Notification listener</td></tr>
+      <tr><td>Snipping Tool, Sound Recorder, Camera, MyASUS, Realtek Audio</td><td>Recording, camera / mic in use, charging, volume HUD (replaces the Windows volume pop-up)</td><td>System events</td></tr>
+    </tbody></table>
+
+    <h2>How the laptop island behaves</h2>
+    <div class="cols">
+      <div class="note"><h4>Idle = a camera dot</h4><p>A 12 px lens-like dot at the top centre. It ignores the mouse, and the window stops drawing, so it uses no power.</p></div>
+      <div class="note"><h4>Live = a bar</h4><p>Symmetric: info on the left, the dot in the middle, status on the right. Small dots underneath show how many things are running.</p></div>
+      <div class="note"><h4>Expand + browse</h4><p>Click to open. Every running activity is a slide. Use the ‹ › arrows, click a dot, or click the dots under the bar to jump straight in. A thin line at the bottom counts down the 12 s before it minimises.</p></div>
+      <div class="note"><h4>Fullscreen aware</h4><p>In a fullscreen game or video it hides. Only calls and important alerts get through.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= PHONE ================= -->
+  <section class="view" id="v-phone">
+    <div class="panel">
+      <div class="grp"><div class="lbl">Running (toggle)</div><div class="chips" id="phLive"></div></div>
+      <div class="grp"><div class="lbl">Pop-ups (fire once)</div><div class="chips fire" id="phFire"></div></div>
+      <div class="grp"><div class="lbl">Lock screen</div><div class="chips" id="aodChip"><button data-v="aod">Always On Display</button></div></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone"><div class="screen" id="phScreen">
+        <div class="wall ph-wall"></div>
+        <div class="statusbar"><span class="mono">3:12</span><span class="rt"><span style="font-size:11px">5G</span><span class="batt"><b style="width:78%;background:#fff"></b></span></span></div>
+        <div class="lens"></div>
+        <div class="apps">${'<i></i>'}</div>
+        <div class="dock"><i></i><i></i><i></i><i></i></div>
+      </div></div><div class="devlbl">Home: Island</div></div>
+      <div><div class="phone"><div class="screen lk" id="lkScreen">
+        <div class="wall lk-wall"></div>
+        <div class="statusbar"><span>Jio</span><span class="rt"><span style="font-size:11px">5G</span><span class="batt"><b style="width:78%;background:#fff"></b></span></span></div>
+        <div class="lens"></div>
+        <div class="date">Thursday, 17 December</div>
+        <div class="time">3:12</div>
+        <div class="lcards" id="lcards"></div>
+        <div class="sc l"><svg viewBox="0 0 24 24"><path d="M9 2h6v4l-2 3v13h-2V9L9 6z"/></svg></div>
+        <div class="sc r"><svg viewBox="0 0 24 24"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></div>
+      </div></div><div class="devlbl">Lock screen: replaces the Now Bar</div></div>
+    </div>
+    <p class="hint">Both screens share one list of live activities. Tap the island to expand and swipe between slides. It minimises after 12 s untouched, or on any tap outside it. Messages open fully, then close by themselves.</p>
+
+    <h2>Fixed: no more overlap with the status bar</h2>
+    <p class="sub">The bar is now sized to fit the gap between the clock and the battery and signal icons (172 px of 360). When it expands, the status bar fades out, the same way iOS does it, so nothing collides.</p>
+
+    <h2>More than Apple</h2>
+    <table><thead><tr><th>Feature</th><th>Apple Dynamic Island</th><th>Our S25 Island</th></tr></thead><tbody>
+      <tr><td>Messages</td><td>Small banner</td><td class="yes">Island opens fully with the whole message, then closes itself</td></tr>
+      <tr><td>Things live at once</td><td class="no">2 (attached + detached)</td><td class="yes">Unlimited: swipe through a stack</td></tr>
+      <tr><td>Gestures</td><td>Tap, long-press</td><td class="yes">Tap = expand · swipe ← → = next · swipe ↓ = expand · double-tap = play/pause · long-press = actions</td></tr>
+      <tr><td>Works with any app</td><td class="no">Only apps that adopt ActivityKit</td><td class="yes">Every app, via notifications + generic fallback</td></tr>
+      <tr><td>Laptop link</td><td>Mac mirroring only</td><td class="yes">Laptop build done, downloads and calls appear on the phone, and the reverse</td></tr>
+      <tr><td>Galaxy extras</td><td>—</td><td class="yes">Buds battery per earbud, UPI "₹ received", charging speed</td></tr>
+      <tr><td>Colour</td><td>Black only</td><td class="yes">Glow tinted by each activity (album art colour for music)</td></tr>
+      <tr><td>Always On Display</td><td>Dimmed lock screen</td><td class="yes">Monochrome cards on AOD, true black for OLED</td></tr>
+      <tr><td>Privacy</td><td>Per app</td><td class="yes">Per app + "hide content on lock screen" per activity</td></tr>
+    </tbody></table>
+    <div class="cols"><div class="note"><h4>Replacing the Now Bar</h4><p>One UI lets you switch the Now Bar off in Lock screen settings. Our lock-screen cards then sit in the same place: a swipeable stack above the shortcuts, and monochrome on AOD.</p></div></div>
+  </section>
+
+  <!-- ================= DESIGN SYSTEM ================= -->
+  <section class="view" id="v-sys">
+    <h2>Colour: Apple system palette, one accent per activity</h2>
+    <div class="sw" id="sw"></div>
+    <h2>Sizes</h2>
+    <table><thead><tr><th>State</th><th>Laptop</th><th>Galaxy S25</th></tr></thead><tbody>
+      <tr><td>Idle</td><td>12 × 12 dot, top 8 px</td><td>Hidden (camera hole only)</td></tr>
+      <tr><td>Compact</td><td>340 × 36, radius 18</td><td>172 × 34, radius 17</td></tr>
+      <tr><td>Expanded</td><td>440 wide, height fits slide, radius 30</td><td>352 wide, height fits slide, radius 40</td></tr>
+      <tr><td>Lock card</td><td>—</td><td>332 wide, radius 28, frosted 60% black</td></tr>
+    </tbody></table>
+    <h2>Rules</h2>
+    <div class="cols">
+      <div class="note"><h4>Symmetry</h4><p>Compact is always left info, centre camera, right status, with equal widths on each side. Slide headers use the same pattern: source chip on the left, state on the right. Controls are centred.</p></div>
+      <div class="note"><h4>Motion</h4><p>One spring for every shape change: 0.55 s, <code>cubic-bezier(.32,1.28,.48,1)</code>. Content cross-fades in 130 ms. Nothing animates while idle.</p></div>
+      <div class="note"><h4>Glow</h4><p>1 px ring + soft shadow in the activity's accent. Each slide's top-left gets a 24% wash of its colour, so you can tell slides apart at a glance.</p></div>
+      <div class="note"><h4>Type</h4><p>SF Pro where available, Segoe UI Variable on Windows. Numbers are always tabular so timers don't jitter.</p></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const S={
+ play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+ next:'<svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>',
+ prev:'<svg viewBox="0 0 24 24"><path d="M21 5v14l-9-7zM12 5v14l-9-7z"/></svg>',
+ phone:'<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>',
+ hang:'<svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.1.3-4.6.7v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1A1 1 0 0 1 0 12.4c0-.3.1-.5.3-.7A16.9 16.9 0 0 1 12 7c4.6 0 8.7 1.8 11.7 4.7.2.2.3.4.3.7s-.1.5-.3.7l-2.5 2.4c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8a1 1 0 0 1-.6-.9V9.7C15.1 9.3 13.6 9 12 9z"/></svg>',
+ timer:'<svg viewBox="0 0 24 24"><path d="M9 1h6v2H9zM19 7.4l1.4-1.4L19 4.6l-1.4 1.4A9 9 0 1 0 19 7.4zM12 21a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm1-12h-2v5l4 2.4.8-1.4-2.8-1.6z"/></svg>',
+ x:'<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>',
+ skip:'<svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg>',
+ turn:'<svg viewBox="0 0 24 24"><path d="M14 4v3H9a4 4 0 0 0-4 4v9h3v-9c0-.6.4-1 1-1h5v3l5-4.5z"/></svg>',
+ car:'<svg viewBox="0 0 24 24"><path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h12v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11z"/></svg>',
+ down:'<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm14-11h-4V3H9v6H5l7 7z"/></svg>',
+ cloud:'<svg viewBox="0 0 24 24"><path d="M19.4 10A7.5 7.5 0 0 0 5.4 8 6 6 0 0 0 6 20h13a5 5 0 0 0 .4-10z"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.4.7z"/></svg>',
+ video:'<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11z"/></svg>',
+ mic:'<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>',
+ term:'<svg viewBox="0 0 24 24"><path d="M3 4h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm2.3 4.7L8.6 12l-3.3 3.3 1.4 1.4L11.4 12 6.7 7.3zM12 16h6v-2h-6z"/></svg>',
+ check:'<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+ pad:'<svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.9 6l-1 4.5a2.5 2.5 0 0 1-4.3 1.1L14 16h-4l-2.6 2.6a2.5 2.5 0 0 1-4.3-1.1l-1-4.5A5 5 0 0 1 7 7zm0 3v1.5H5.5V13H7v1.5h1.5V13H10v-1.5H8.5V10zm8.5 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
+ tray:'<svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 12h-4a3 3 0 0 1-6 0H5V5h14z"/></svg>',
+ send:'<svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg>',
+ msg:'<svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>',
+ spk:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+ buds:'<svg viewBox="0 0 24 24"><path d="M7 3a4 4 0 0 0-1 7.9V19a2 2 0 0 0 4 0V7a4 4 0 0 0-3-3.9zm10 0a4 4 0 0 0-3 3.9V19a2 2 0 0 0 4 0v-8.1A4 4 0 0 0 17 3z"/></svg>',
+ spark:'<svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg>',
+ left:'<svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>',
+ right:'<svg viewBox="0 0 24 24"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg>',
+ heart:'<svg viewBox="0 0 24 24"><path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 3C19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></svg>',
+ star:'<svg viewBox="0 0 24 24"><path d="M12 17.3 18.2 21l-1.6-7L22 9.2l-7.2-.6L12 2 9.2 8.6 2 9.2 7.4 14l-1.6 7z"/></svg>',
+ shuffle:'<svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg>',
+ repeat:'<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>',
+ rupee:'<svg viewBox="0 0 24 24"><path d="M6 3h12v2h-3.3c.5.6.9 1.3 1.1 2H18v2h-2.2a5 5 0 0 1-4.8 4H9.4l6.3 7h-2.7L7 13.3V11h4a3 3 0 0 0 2.8-2H6V7h7.8A3 3 0 0 0 11 5H6z"/></svg>',
+};
+const ic=(n,c='')=>`<span class="ic ${c}">${S[n]}</span>`;
+const bars=(c,n=4)=>`<span class="bars ${c}">${'<i></i>'.repeat(n)}</span>`;
+const ring=(p,col,sz=20,w=3,inner='')=>{const r=(sz-w)/2,C=2*Math.PI*r;return `<span style="position:relative;display:inline-grid;place-items:center;flex:none;width:${sz}px;height:${sz}px"><svg width="${sz}" height="${sz}" style="position:absolute;transform:rotate(-90deg)"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="${w}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>${inner}</span>`};
+const batt=(p,col,big)=>`<span class="batt ${big?'big':''}"><b style="width:${p}%;background:${col}"></b></span>`;
+const head=(a,d,right='')=>`<div class="shead"><span class="chip"><i style="background:${a.acc}"></i>${a.src[d]}</span><span class="chip">${right}</span></div>`;
+
+/* ---------- activities ---------- */
+const A={
+ spotify:{name:'Spotify',acc:'#1ed760',src:{lap:'Spotify',phone:'Spotify'},
+  cl:d=>`<span class="art sp"></span>${d==='lap'?'<span class="ell">Neon Skyline</span>':''}`,
+  ct:d=>`${d==='lap'?'<span class="dim mono" style="font-weight:500">-2:15</span>':''}${bars('green')}`,
+  ex:d=>`${head(A.spotify,d,ic('spk')+(d==='lap'?'Speakers':'Buds3 Pro'))}
+   <div class="row"><span class="art sp big"></span><div class="meta"><div class="t1">Neon Skyline</div><div class="t2">The Night Avenue · Late Drives</div></div><button class="like on" data-act="like">${S.heart}</button></div>
+   <div class="prog"><span>1:20</span><div class="bar"><b style="width:38%"></b></div><span>-2:15</span></div>
+   <div class="ctrls five"><button class="s act">${S.shuffle}</button><button>${S.prev}</button><button class="pp" data-act="pp"><span class="p1">${S.pause}</span><span class="p2">${S.play}</span></button><button>${S.next}</button><button class="s">${S.repeat}</button></div>`},
+ amusic:{name:'Apple Music',acc:'#fa2d48',src:{lap:'Apple Music',phone:'Apple Music'},
+  cl:d=>`<span class="art am"></span>${d==='lap'?'<span class="ell">Golden Hour Drive</span>':''}`,
+  ct:d=>`${d==='lap'?'<span class="badge">LOSSLESS</span>':''}${bars('red')}`,
+  ex:d=>`${head(A.amusic,d,'<span class="badge">LOSSLESS</span>')}
+   <div class="row"><span class="art am big"></span><div class="meta"><div class="t1">Golden Hour Drive</div><div class="t2">Sora Lane · Coastline</div></div><button class="like" data-act="like">${S.star}</button></div>
+   <div class="lyric">and the streetlights hum our names <span>· synced lyrics</span></div>
+   <div class="prog"><span>0:48</span><div class="bar"><b style="width:22%"></b></div><span>-2:51</span></div>
+   <div class="ctrls five"><button class="s">${S.shuffle}</button><button>${S.prev}</button><button class="pp" data-act="pp"><span class="p1">${S.pause}</span><span class="p2">${S.play}</span></button><button>${S.next}</button><button class="s act">${S.repeat}</button></div>`},
+ call:{name:'Call',acc:'#30d158',alert:1,src:{lap:'Phone Link · Galaxy S25',phone:'Phone'},
+  cl:d=>`${ic('phone','green')}<span>Mom</span>`,ct:d=>`<span class="green sm">Incoming</span>${bars('green',3)}`,
+  ex:d=>`${head(A.call,d,'mobile')}
+   <div class="row"><span class="av big" style="background:#4f8a65">M</span><div class="meta"><div class="t3">Incoming call</div><div class="t1">Mom</div></div><button class="circ bg-red" data-rm="call">${S.hang}</button><button class="circ bg-green">${S.phone}</button></div>`},
+ meet:{name:'Meeting',acc:'#5e5ce6',src:{lap:'Microsoft Teams',phone:'Teams'},
+  cl:d=>`${ic('video','indigo')}<span class="ell">Stand-up</span>`,ct:d=>`${ic('mic','green')}<span class="mono dim">12:04</span>`,
+  ex:d=>`${head(A.meet,d,'<span class="live" style="background:var(--green)"></span>Live · 12:04')}
+   <div class="row"><span class="box indigo" style="background:rgba(94,92,230,.22)">${S.video}</span><div class="meta"><div class="t1">Project stand-up</div><div class="t2">5 people · you're presenting</div></div>
+   <span class="avs"><span class="av" style="background:#c46">A</span><span class="av" style="background:#48c">K</span><span class="av" style="background:#a73">P</span></span></div>
+   <div class="pills"><span class="pill">${'Mute'}</span><span class="pill">Camera</span><button class="pill r" data-rm="meet">Leave</button></div>`},
+ build:{name:'Build',acc:'#63e6be',src:{lap:'VS Code · Terminal'},
+  cl:d=>`${ic('term','mint')}<span class="code sm ell">npm run build</span>`,ct:d=>`<span class="mono dim">0:42</span>${ring(.7,'#63e6be',18,2.5)}`,
+  ex:d=>`${head(A.build,d,'<span class="mono">0:42</span>')}
+   <div class="log"><span class="ok">✓</span> Compiled 214 modules<br><span class="ok">✓</span> Linting and type checks<br>○ Collecting page data…</div>
+   <div class="bar"><b style="width:70%;background:var(--mint)"></b></div>
+   <div class="pills"><span class="pill">Open terminal</span><button class="pill" data-rm="build">Stop</button></div>`},
+ game:{name:'Game stats',acc:'#ff453a',src:{lap:'Steam · Game Bar'},
+  cl:d=>`${ic('pad','red')}<span class="mono">144 FPS</span>`,ct:d=>`<span class="mono dim">GPU</span><span class="mono orange">68°</span>`,
+  ex:d=>`${head(A.game,d,'RTX 2050')}
+   <div class="stats"><div class="stat"><b>144</b><span>FPS</span></div><div class="stat"><b class="orange">68°</b><span>GPU temp</span></div><div class="stat"><b>92%</b><span>GPU load</span></div><div class="stat"><b>9.6</b><span>GB RAM</span></div></div>
+   <div class="prog"><span>Power</span><div class="bar"><b style="width:64%;background:var(--red)"></b></div><span>41 W</span></div>`},
+ xfer:{name:'Transfers',acc:'#0a84ff',src:{lap:'Transfers',phone:'Transfers'},
+  cl:d=>`${ic('down','blue')}${d==='lap'?'<span>2 active</span>':''}`,ct:d=>`<span class="mono dim">62%</span>${ring(.62,'#0a84ff',18,2.5)}`,
+  ex:d=>`${head(A.xfer,d,'2 active')}
+   <div class="xrow"><span class="box blue" style="width:38px;height:38px;background:rgba(10,132,255,.18)">${S.down}</span><div class="meta"><div class="t2" style="color:#fff">dataset.zip</div><div class="bar"><b style="width:62%;background:var(--blue)"></b></div></div><span class="mono sm dim">1.2/1.9 GB</span></div>
+   <div class="xrow"><span class="box teal" style="width:38px;height:38px;background:rgba(64,200,224,.16)">${S.cloud}</span><div class="meta"><div class="t2" style="color:#fff">${d==='lap'?'OneDrive sync':'Google Photos backup'}</div><div class="bar"><b style="width:35%;background:var(--teal)"></b></div></div><span class="mono sm dim">18 files</span></div>`},
+ focus:{name:'Focus',acc:'#ff9f0a',src:{lap:'Clock · Focus',phone:'Clock'},
+  cl:d=>`${ic('timer','orange')}<span class="orange">Focus</span>`,ct:d=>`<span class="mono orange">24:12</span>`,
+  ex:d=>`${head(A.focus,d,'Session 2 of 4')}
+   <div class="row"><button class="circ bg-o">${S.pause}</button><button class="circ bg-gray" data-rm="focus">${S.x}</button><div class="meta"></div><div style="text-align:right"><div class="t3 orange">Focus</div><div class="big orange">24:12</div></div></div>`},
+ shelf:{name:'Shelf',acc:'#40c8e0',src:{lap:'Shelf · Quick Share'},
+  cl:d=>`${ic('tray','teal')}<span>2 files</span>`,ct:d=>`<span class="teal">Send to S25</span>`,
+  ex:d=>`${head(A.shelf,d,'Drop files here')}
+   <div class="drop"><div class="file"><i style="background:linear-gradient(#ff6b6b,#c0392b)"></i>resume.pdf</div><div class="file"><i style="background:linear-gradient(#6bc5ff,#2d6cdf)"></i>shot.png</div><div class="file" style="opacity:.5"><i style="border:1.5px dashed rgba(255,255,255,.4)"></i>+ drop</div></div>
+   <div class="pills"><span class="pill g">Send to Galaxy S25</span><span class="pill">Copy</span></div>`},
+ nav:{name:'Maps',acc:'#0a84ff',src:{phone:'Google Maps'},
+  cl:d=>`${ic('turn','blue')}<span class="mono">200 m</span>`,ct:d=>`<span class="dim">4 min</span>`,
+  ex:d=>`${head(A.nav,d,'ETA 3:16')}
+   <div class="row"><span class="box blue" style="background:rgba(10,132,255,.2)">${S.turn}</span><div class="meta"><div style="font-size:28px;font-weight:600;line-height:1.1">200 m</div><div class="t2">Turn right onto SG Highway</div></div></div>
+   <div class="row"><div class="meta t2">4 min · 1.2 km</div><button class="pill r" style="flex:none;padding:8px 20px" data-rm="nav">End</button></div>`},
+ ride:{name:'Ride',acc:'#ffd60a',src:{phone:'Uber'},
+  cl:d=>ic('car','yellow'),ct:d=>`<span class="yellow mono">3 min</span>`,
+  ex:d=>`${head(A.ride,d,'Arriving')}
+   <div class="row"><span class="box yellow" style="background:rgba(255,214,10,.15)">${S.car}</span><div class="meta"><div class="t1">Driver arriving in 3 min</div><div class="t2">GJ01 AB 1234 · White Dzire</div></div></div>
+   <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+   <div class="pills"><span class="pill">Call driver</span><span class="pill">Share trip</span></div>`},
+ score:{name:'Cricket',acc:'#ff453a',src:{phone:'Cricbuzz'},
+  cl:d=>`<span class="mono">IND 245/4</span>`,ct:d=>`<span class="live"></span><span class="mono dim">38.2</span>`,
+  ex:d=>`${head(A.score,d,'<span class="live"></span>Live · 2nd ODI')}
+   <div class="row"><div class="team"><div class="n">IND</div><div class="s">245/4</div><div class="t2">38.2 ov</div></div><span class="t3">vs</span><div class="team"><div class="n">AUS</div><div class="s">296/8</div><div class="t2">50 ov</div></div></div>
+   <div class="t2" style="text-align:center">India need 52 runs from 70 balls</div>`},
+};
+// transients: compact only
+const P={
+ wa:{name:'WhatsApp',acc:'#30d158',src:{lap:'WhatsApp',phone:'WhatsApp'},from:'Aarav',sub:'Final-year project group',av:'#d9776a',
+  text:"Bro are we still on for 7? I'll bring the charger and the HDMI cable. Priya said she'll be 15 mins late, so let's set up the project demo first and order food once she reaches 🍕"},
+ signal:{name:'Signal',acc:'#3a76f0',src:{lap:'Signal',phone:'Signal'},from:'Kabir',sub:'Signal message',av:'#3a76f0',
+  text:"Sent you today's lecture notes. Sir said section 4 on dynamic programming will definitely come in the exam, especially the knapsack and LCS examples."},
+ sms:{name:'Messages',acc:'#0a84ff',src:{lap:'Messages · Phone Link',phone:'Messages'},from:'Mom',sub:'Text message',av:'#4f8a65',
+  text:"Reached home? Dinner will be ready by 9. Don't forget to call Nani tonight, she was asking about your exams."},
+ vol:{name:'Volume',acc:'#ffffff',cl:d=>`${ic('spk')}<span>Speakers</span>`,ct:d=>`<span class="vol"><b></b></span>`},
+ charge:{name:'Charging',acc:'#30d158',cl:d=>`${ic('bolt','green')}<span class="green">${d==='lap'?'Charging · 65 W':'Super Fast'}</span>`,ct:d=>`<span class="mono">78%</span>${batt(78,'var(--green)')}`},
+ rec:{name:'Recording',acc:'#ff453a',cl:d=>`<span class="live"></span><span class="red mono">0:42</span>`,ct:d=>`<span class="dim">Recording</span>`},
+ cam:{name:'Camera in use',acc:'#30d158',cl:d=>`${ic('video','green')}<span>Teams</span>`,ct:d=>`<span class="green">Camera on</span>`},
+ agent:{name:'Agent done',acc:'#bf5af2',cl:d=>`${ic('spark','purple')}<span>Agent done</span>`,ct:d=>`<span class="dim">4 files changed</span>${ic('check','green')}`},
+ buds:{name:'Buds',acc:'#ffffff',cl:d=>`${ic('buds')}<span>Buds3</span>`,ct:d=>`<span class="mono dim">L85 R80</span>`},
+ upi:{name:'UPI',acc:'#30d158',cl:d=>`${ic('rupee','green')}<span class="green">₹500</span>`,ct:d=>`<span class="dim">received</span>`},
+};
+['wa','signal','sms'].forEach(k=>{const m=P[k];m.ex=d=>`${head(m,d,'now')}<div class="row"><span class="av big" style="background:${m.av}">${m.from[0]}</span><div class="meta"><div class="t1">${m.from}</div><div class="t2">${m.sub}</div></div></div><div class="msgtext">${m.text}</div><div class="pills"><span class="pill">Reply</span><button class="pill" data-close="1">Mark as read</button></div>`});
+Object.entries(A).forEach(([k,v])=>v.id=k);Object.entries(P).forEach(([k,v])=>v.id=k);
+
+/* ---------- island engine ---------- */
+const HOLD=12000; // expanded stays open this long if untouched
+const msgDur=m=>Math.max(6000,Math.min(14000,4000+m.text.length*50));
+function makeIsland(screen,dev,onRemove){
+ const lap=dev==='lap';
+ const D=lap?{top:6,cw:340,ch:36,ew:440,iw:12,ih:12,itop:8,er:30}:{top:10,cw:172,ch:34,ew:352,iw:0,ih:0,itop:18,er:40};
+ const el=document.createElement('div');el.className='island idle';el.innerHTML='<div class="iw"></div><div class="tbar"></div>';
+ const iw=el.firstChild,tbar=el.lastChild;screen.appendChild(el);
+ const dots=document.createElement('div');dots.className='idots'+(lap?' click':'');dots.style.top=(D.top+D.ch+7)+'px';screen.appendChild(dots);
+ const st={list:[],i:0,mode:'compact',tr:null,paused:false};let key='',tok=0,tt,ct,armMs=HOLD,lastPoke=0,isExp=false;
+ const cmp=a=>`<div class="cmp"><div class="l">${a.cl(dev)}</div>${lap?'<span class="spot"></span>':'<span class="gap"></span>'}<div class="r">${a.ct(dev)}</div></div>`;
+ const navH=()=>(st.tr||st.list.length<2)?0:(lap?44:14);
+ function nav(){const n=st.list.length;if(n<2)return'';const d=st.list.map((_,k)=>`<i class="${k===st.i?'on':''}" data-go="${k}"></i>`).join('');
+  return lap?`<div class="pnav"><button class="arr" data-nav="-1">${S.left}</button><div class="pdots">${d}</div><button class="arr" data-nav="1">${S.right}</button></div>`:`<div class="pdots">${d}</div>`}
+ const slide=a=>`<div class="slide" style="width:${D.ew}px;--sacc:${a.acc}">${a.ex(dev)}</div>`;
+ const exp=()=>`<div class="track" style="transform:translateX(${-st.i*D.ew}px)">${st.list.map(slide).join('')}</div>${nav()}`;
+ function fitH(){const s=iw.querySelectorAll('.slide')[st.tr?0:st.i];if(s)el.style.height=(s.offsetHeight+navH())+'px'}
+ function arm(ms){armMs=ms;clearTimeout(ct);tbar.style.animation='none';void tbar.offsetWidth;tbar.style.animation=`tdown ${ms}ms linear forwards`;ct=setTimeout(collapse,ms)}
+ function poke(){if(!isExp)return;const now=Date.now();if(now-lastPoke<400)return;lastPoke=now;arm(armMs)}
+ function collapse(){clearTimeout(ct);if(st.tr&&st.tr.ex)st.tr=null;st.mode='compact';draw()}
+ function draw(){
+  const n=st.list.length;let k,cls,w,h=null,r,html='',acc='#ffffff';
+  if(st.tr&&st.tr.ex){const a=st.tr;k='m'+a.stamp;cls='expanded tr';w=D.ew;r=D.er;html=`<div class="track">${slide(a)}</div>`;acc=a.acc}
+  else if(st.tr){const a=st.tr;k='t'+a.stamp;cls='compact tr';w=D.cw;h=D.ch;r=h/2;html=cmp(a);acc=a.acc}
+  else if(!n){k='idle';cls='idle';w=D.iw;h=D.ih;r=20}
+  else{const a=st.list[st.i];acc=a.acc;
+   if(st.mode==='expanded'){k='e'+st.list.map(x=>x.id).join();cls='expanded';w=D.ew;r=D.er;html=exp()}
+   else{k='c'+a.id;cls='compact';w=D.cw;h=D.ch;r=h/2;html=cmp(a)}}
+  const wasExp=isExp;isExp=cls.startsWith('expanded');
+  el.className='island '+cls+(st.paused?' paused':'');
+  el.style.width=w+'px';if(h!=null)el.style.height=h+'px';el.style.borderRadius=r+'px';el.style.setProperty('--acc',acc);
+  el.style.top=(cls==='idle'?D.itop:D.top)+'px';
+  screen.classList.toggle('exp',isExp);
+  dots.innerHTML=(cls==='compact'&&n>1)?st.list.map((_,j)=>`<i class="${j===st.i?'on':''}" data-go="${j}"></i>`).join(''):'';
+  if(isExp&&(!wasExp||k!==key))arm(st.tr&&st.tr.ex?msgDur(st.tr):HOLD);
+  if(!isExp){clearTimeout(ct);tbar.style.animation='none'}
+  if(k===key&&isExp){iw.querySelector('.track').style.transform=`translateX(${-st.i*D.ew}px)`;
+   iw.querySelectorAll('.pdots i').forEach((d,j)=>d.classList.toggle('on',j===st.i));fitH();return}
+  key=k;const t=++tok;el.classList.add('fade');
+  setTimeout(()=>{if(t!==tok)return;iw.innerHTML=html;el.classList.remove('fade');if(isExp)fitH()},130);
+ }
+ function step(d){const n=st.list.length;if(n<2||st.tr)return;st.i=(st.i+d+n)%n;draw()}
+ el.addEventListener('pointerdown',poke);el.addEventListener('pointermove',poke);
+ el.addEventListener('click',e=>{if(el.dataset.drag)return;
+  const b=e.target.closest('[data-act],[data-rm],[data-nav],[data-go],[data-close]');
+  if(b){e.stopPropagation();
+   if(b.dataset.nav)step(+b.dataset.nav);
+   if(b.dataset.go!=null){st.i=+b.dataset.go;draw()}
+   if(b.dataset.close)collapse();
+   if(b.dataset.act==='pp'){st.paused=!st.paused;el.classList.toggle('paused',st.paused)}
+   if(b.dataset.act==='like')b.classList.toggle('on');
+   if(b.dataset.rm)onRemove(b.dataset.rm);return}
+  if(st.tr&&st.tr.ex)return;
+  if(st.tr){st.tr=null;clearTimeout(tt);draw();return}
+  if(st.list.length&&st.mode!=='expanded'){st.mode='expanded';draw()}});
+ dots.addEventListener('click',e=>{const d=e.target.closest('[data-go]');if(!d)return;e.stopPropagation();st.i=+d.dataset.go;st.mode='expanded';draw()});
+ screen.addEventListener('click',e=>{if(!el.contains(e.target)&&!dots.contains(e.target)&&isExp)collapse()});
+ if(!lap){ // phone keeps swipe
+  let wacc=0,wlock=0;
+  el.addEventListener('wheel',e=>{if(st.list.length<2)return;e.preventDefault();poke();const now=Date.now();if(now<wlock)return;
+   wacc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(wacc)>30){step(wacc>0?1:-1);wacc=0;wlock=now+420}},{passive:false});
+  let sx=null;el.addEventListener('pointerdown',e=>{sx=e.clientX});
+  el.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>36){step(dx<0?1:-1);el.dataset.drag=1;setTimeout(()=>delete el.dataset.drag,0)}});
+ }
+ return{st,step,draw,collapse,
+  set(list,newId){const cur=st.list[st.i]&&st.list[st.i].id;st.list=list;let j=list.findIndex(a=>a.id===(newId||cur));st.i=j<0?0:j;
+   if(!list.length)st.mode='compact';if(newId&&A[newId].alert)st.mode='expanded';draw()},
+  pop(a){const m=Object.assign({},a,{stamp:Date.now()});st.tr=m;clearTimeout(tt);draw();
+   if(!a.ex)tt=setTimeout(()=>{if(st.tr===m){st.tr=null;draw()}},2400)}};
+}
+
+/* ---------- lock screen stack ---------- */
+function makeLock(box,onRemove){
+ const st={list:[],i:0};let key='';
+ function draw(){const n=st.list.length;
+  const k=st.list.map(a=>a.id).join();
+  if(k===key&&n){box.querySelector('.ltrack').style.transform=`translateX(${-st.i*342}px)`;box.querySelectorAll('.ldots i').forEach((d,j)=>d.classList.toggle('on',j===st.i));return}
+  key=k;box.innerHTML=n?`<div class="ltrack" style="transform:translateX(${-st.i*342}px)">${st.list.map(a=>`<div class="lcard"><div class="slide" style="--sacc:${a.acc}">${a.ex('phone')}</div></div>`).join('')}</div>${n>1?`<div class="ldots">${st.list.map((_,j)=>`<i class="${j===st.i?'on':''}"></i>`).join('')}</div>`:''}`:'';}
+ function step(d){const n=st.list.length;if(n<2)return;st.i=Math.max(0,Math.min(n-1,st.i+d));draw()}
+ let wacc=0,wlock=0;box.addEventListener('wheel',e=>{if(st.list.length<2)return;e.preventDefault();const now=Date.now();if(now<wlock)return;wacc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(wacc)>30){step(wacc>0?1:-1);wacc=0;wlock=now+420}},{passive:false});
+ let sx=null;box.addEventListener('pointerdown',e=>{sx=e.clientX});box.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>36)step(dx<0?1:-1)});
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-rm],[data-act]');if(!b)return;if(b.dataset.rm)onRemove(b.dataset.rm);if(b.dataset.act==='pp')box.classList.toggle('paused');if(b.dataset.act==='like')b.classList.toggle('on')});
+ return{set(list){const cur=st.list[st.i]&&st.list[st.i].id;st.list=list;const j=list.findIndex(a=>a.id===cur);st.i=j<0?0:j;draw()}};
+}
+
+/* ---------- wiring ---------- */
+function setup(dev,liveIds,onIds,fireIds,screen,liveBox,fireBox,lock){
+ let on=onIds.slice();
+ const rm=id=>{on=on.filter(x=>x!==id);sync()};
+ const isl=makeIsland(screen,dev,rm);const lk=lock?makeLock(lock,rm):null;
+ liveIds.forEach(id=>{const b=document.createElement('button');b.dataset.id=id;b.innerHTML=`<i style="background:${A[id].acc}"></i>${A[id].name}`;
+  b.onclick=()=>{if(on.includes(id))on=on.filter(x=>x!==id);else{on.push(id);sync(id);return}sync()};liveBox.appendChild(b)});
+ fireIds.forEach(id=>{const b=document.createElement('button');b.innerHTML=`<i style="background:${P[id].acc}"></i>${P[id].name}`;b.onclick=()=>isl.pop(P[id]);fireBox.appendChild(b)});
+ function sync(newId){const list=on.map(x=>A[x]);isl.set(list,newId);lk&&lk.set(list);liveBox.querySelectorAll('button').forEach(b=>b.classList.toggle('on',on.includes(b.dataset.id)))}
+ sync();return isl;
+}
+const lapIsl=setup('lap',['spotify','amusic','call','meet','build','game','xfer','focus','shelf'],['spotify','build','xfer'],['wa','signal','sms','vol','charge','rec','cam','agent'],
+ document.getElementById('lapScreen'),document.getElementById('lapLive'),document.getElementById('lapFire'));
+document.querySelector('#phScreen .apps').innerHTML='<i></i>'.repeat(16);
+setup('phone',['spotify','amusic','call','nav','ride','score','xfer','focus','meet'],['spotify','ride','score'],['wa','signal','sms','buds','upi','charge','rec'],
+ document.getElementById('phScreen'),document.getElementById('phLive'),document.getElementById('phFire'),document.getElementById('lcards'));
+
+document.querySelector('#aodChip button').onclick=e=>{const b=e.currentTarget;b.classList.toggle('on');document.getElementById('lkScreen').classList.toggle('aod',b.classList.contains('on'))};
+document.addEventListener('keydown',e=>{if(!document.getElementById('v-lap').classList.contains('on')||lapIsl.st.mode!=='expanded')return;
+ if(e.key==='ArrowRight')lapIsl.step(1);if(e.key==='ArrowLeft')lapIsl.step(-1);if(e.key==='Escape')lapIsl.collapse()});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v))});
+document.getElementById('sw').innerHTML=Object.values(A).map(a=>`<div><span style="background:${a.acc};box-shadow:0 0 18px ${a.acc}"></span>${a.name}<small>${a.acc}</small></div>`).join('');
+</script>
+</body>
+</html>

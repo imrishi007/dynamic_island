@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_description">Draws the Island around the camera so music, calls, deliveries and messages show at the top of the screen. It does not read what is on your screen.</string>
+</resources>
